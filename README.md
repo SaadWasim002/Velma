@@ -21,6 +21,14 @@ Open a second PowerShell window in the same directory.
 
 The script lists the incidents, compares both windows and verifies a payment span in each. For a manual walkthrough, open the [full outage replay](http://127.0.0.1:8090/v1/incidents/d1bd2365-d19b-4b61-8752-a7ef2365bab0/replay) and this [failed charge span](http://127.0.0.1:8090/v1/incidents/d1bd2365-d19b-4b61-8752-a7ef2365bab0/traces/0c2c7067eaa544118066dfb1c3a2a658/spans/c81041a30a7323d8). Follow its `parentSpanId` in the [same trace](http://127.0.0.1:8090/v1/incidents/d1bd2365-d19b-4b61-8752-a7ef2365bab0/traces/0c2c7067eaa544118066dfb1c3a2a658) to find checkout's outbound charge call.
 
+The bundled examples were recorded at 24 orders per minute, with 36 requests per 90-second window. Every reference window had zero payment errors. The counts below describe these specific development recordings. A fresh 50% run will vary.
+
+| Recorded condition | Replay ID | Payment errors in observation |
+| --- | --- | ---: |
+| Healthy | [fb01e976-dc12-4a31-9a0f-f93fc8d7b812](http://127.0.0.1:8090/v1/incidents/fb01e976-dc12-4a31-9a0f-f93fc8d7b812/replay) | 0 / 36 |
+| Intermittent payment failure | [4bca2b3f-49ba-4433-8b8d-aef4450b2e75](http://127.0.0.1:8090/v1/incidents/4bca2b3f-49ba-4433-8b8d-aef4450b2e75/replay) | 18 / 36 |
+| Full payment failure | [d1bd2365-d19b-4b61-8752-a7ef2365bab0](http://127.0.0.1:8090/v1/incidents/d1bd2365-d19b-4b61-8752-a7ef2365bab0/replay) | 36 / 36 |
+
 | GET path under `http://127.0.0.1:8090` | Returns |
 | --- | --- |
 | `/v1/incidents` | Available snapshot IDs |

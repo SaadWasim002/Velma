@@ -4,7 +4,10 @@ import com.velma.core.Snapshot;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -12,12 +15,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class CheckoutReplayTest {
     @Test
     void bundledIncidentsResolveActualCheckoutToPaymentCalls() throws IOException {
-        var replay = new ReplayController(Path.of("../evaluation/datasets"));
+        var root = Path.of("../evaluation/datasets");
+        var replay = new ReplayController(root);
         var ids = replay.list();
-        assertFalse(ids.isEmpty());
+        var observedErrors = new HashSet<Long>();
         for (String rawId : ids) {
             var id = UUID.fromString(rawId);
+            String json = Files.readString(root.resolve(rawId).resolve("snapshot.json"));
+            for (String prohibited : Set.of("paymentFailure", "defaultVariant", "expectedService",
+                    "flagd", "creditCard", "user.id", "userId", "httpStatus", "example.com")) {
+                assertFalse(json.contains(prohibited), prohibited);
+            }
             var result = replay.replay(id);
+            observedErrors.add(result.observation().paymentErrors());
             assertEquals(0, result.reference().checkoutErrors());
             assertEquals(0, result.reference().paymentErrors());
             assertEquals(result.observation().checkoutErrors(), result.observation().paymentErrors());
@@ -36,5 +46,7 @@ class CheckoutReplayTest {
                         && "CLIENT".equals(s.kind()) && s.spanId().equals(payment.parentSpanId())));
             }
         }
+        assertTrue(observedErrors.containsAll(Set.of(0L, 18L, 36L)),
+                "The public examples must cover healthy, partial and total failure");
     }
 }

@@ -1,1 +1,6 @@
 /PLAN.md
+target/
+/.idea/
+*.iml
+/captures/
+/runner-state/

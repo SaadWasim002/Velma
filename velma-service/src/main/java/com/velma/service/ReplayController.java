@@ -3,7 +3,6 @@ package com.velma.service;
 import com.velma.core.Snapshot;
 import com.velma.core.Snapshot.Span;
 import com.velma.core.Snapshot.Trace;
-import com.velma.core.Snapshot.Window;
 import com.velma.core.SnapshotStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

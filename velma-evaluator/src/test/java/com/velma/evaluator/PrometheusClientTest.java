@@ -1,10 +1,26 @@
 package com.velma.evaluator;
 
+import com.velma.core.Snapshot.Sample;
+import com.velma.core.Snapshot.Series;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PrometheusClientTest {
+    @Test
+    void recoveryRequiresPositiveMembershipAndAnActualZeroLagReading() {
+        var labels = Map.of("group", "accounting");
+        var member = new Series("kafka_consumer_group_members", "members", labels, List.of(new Sample(1, 1)));
+        var lag = new Series("kafka_consumer_group_lag_sum_ratio", "records", labels, List.of(new Sample(1, 0)));
+        assertFalse(PrometheusClient.drained(List.of(member), "accounting"));
+        assertFalse(PrometheusClient.drained(List.of(lag), "accounting"));
+        assertFalse(PrometheusClient.drained(List.of(member, lag), "fraud-detection"));
+        assertTrue(PrometheusClient.drained(List.of(member, lag), "accounting"));
+    }
+
     @Test
     void preservesRealZeroAndOmitsUnavailableSamplesAndHostIdentifiers() throws Exception {
         var matrix = DemoHttp.JSON.readTree("""

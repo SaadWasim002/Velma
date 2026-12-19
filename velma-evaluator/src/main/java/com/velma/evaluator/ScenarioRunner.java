@@ -57,16 +57,30 @@ public final class ScenarioRunner {
             var run = new Run(id, variant, rate, reference, observation);
             Files.write(state.resolve(id + ".json"), JSON.writeValueAsBytes(run), StandardOpenOption.CREATE_NEW);
             System.out.println("Saved order IDs for " + id + ". Checking recovery");
-            long deadline = System.currentTimeMillis() + 1000L * protocol.required("recoveryTimeoutSeconds").asInt();
-            Thread.sleep(1000L * protocol.required("minRecoverySeconds").asInt());
-            while (traffic.order(true).httpStatus() != 200) {
-                if (System.currentTimeMillis() >= deadline) throw new IOException("Recovery timeout");
-                Thread.sleep(5000);
-            }
-            System.out.println("Recovery order succeeded");
+            verifyRecovery(traffic, protocol.required("minRecoverySeconds").asInt(),
+                    protocol.required("recoveryTimeoutSeconds").asInt());
             new SnapshotExporter().export(id);
         } finally {
             Files.deleteIfExists(lock);
         }
+    }
+
+    private static void verifyRecovery(CheckoutTraffic traffic, int minimum, int timeout) throws Exception {
+        long deadline = System.currentTimeMillis() + 1000L * timeout;
+        Thread.sleep(1000L * minimum);
+        while (traffic.order(true).httpStatus() != 200) {
+            if (System.currentTimeMillis() >= deadline) throw new IOException("Checkout recovery timeout");
+            Thread.sleep(5000);
+        }
+        long recovered = System.currentTimeMillis();
+        var metrics = new PrometheusClient();
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(5000);
+            if (metrics.drainedSince(recovered)) {
+                System.out.println("Recovery succeeded and both order consumers drained");
+                return;
+            }
+        }
+        throw new IOException("Kafka recovery timeout");
     }
 }

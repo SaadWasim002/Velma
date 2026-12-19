@@ -72,4 +72,24 @@ final class PrometheusClient {
         }
         return result;
     }
+
+    boolean drainedSince(long recoveryMs) throws IOException, InterruptedException {
+        long end = System.currentTimeMillis();
+        var recent = fetch(Math.max(recoveryMs, end - 20_000), end);
+        return drained(recent, "accounting") && drained(recent, "fraud-detection");
+    }
+
+    static boolean drained(List<Series> recent, String group) {
+        boolean active = false;
+        boolean caughtUp = false;
+        for (Series series : recent) {
+            if (!group.equals(series.labels().get("group")) || series.samples().isEmpty()) continue;
+            double latest = series.samples().getLast().value();
+            switch (series.metric()) {
+                case "kafka_consumer_group_members" -> active = latest > 0;
+                case "kafka_consumer_group_lag_sum_ratio" -> caughtUp = latest == 0;
+            }
+        }
+        return active && caughtUp;
+    }
 }

@@ -35,9 +35,16 @@ public final class ScenarioRunner {
             Batch reference;
             Batch observation;
             try (var flag = new PaymentFlag(demo.resolve("src/flagd/demo.flagd.json"), port)) {
+                if (traffic.order(true).httpStatus() != 200 && traffic.order(true).httpStatus() != 200) {
+                    throw new IOException("Warm-up checkout failed twice");
+                }
                 System.out.println("Starting healthy reference");
                 reference = traffic.run(protocol.required("healthyReferenceSeconds").asInt(), rate);
-                if (reference.failures() != 0) throw new IOException("Unhealthy reference");
+                if (reference.failures() != 0) {
+                    Path attempt = state.resolve("failed-reference-" + UUID.randomUUID() + ".json");
+                    Files.write(attempt, JSON.writeValueAsBytes(reference), StandardOpenOption.CREATE_NEW);
+                    throw new IOException("Unhealthy reference. Inspect trace IDs in " + attempt);
+                }
                 flag.enable(variant);
                 System.out.println("Starting observation with paymentFailure " + variant);
                 observation = traffic.run(protocol.required("observationSeconds").asInt(), rate);

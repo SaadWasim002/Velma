@@ -1,0 +1,49 @@
+{
+  "version": "0.1-draft",
+  "demo": {
+    "repository": "https://github.com/open-telemetry/opentelemetry-demo",
+    "tag": "3.2.0",
+    "commit": "a099e92e31106ccd7466378655365bcafbfd5ccf",
+    "compose": ["compose.yaml", "compose.full.yaml", "compose.observability.yaml", "compose.extras.yaml"]
+  },
+  "runnerOnly": {
+    "scenarios": [
+      {"id": "checkout_error", "flag": "paymentFailure", "variants": ["50%", "100%"], "expectedService": "payment"},
+      {"id": "orders_backlog", "flag": "kafkaConsumerDead", "variants": ["on"], "expectedService": "fraud-detection"},
+      {"id": "slow_checkout", "flag": "intlShippingSlowdown", "variants": ["5sec", "10sec"], "expectedService": "shipping"},
+      {"id": "healthy", "flag": null, "variants": ["off"], "expectedService": null}
+    ],
+    "splits": {
+      "development": {"runsPerScenario": 6, "seed": 1701},
+      "holdout": {"runsPerScenario": 10, "seed": 2843}
+    },
+    "ordersPerMinute": [12, 24],
+    "nonUsFraction": 0.5,
+    "healthyReferenceSeconds": 90,
+    "observationSeconds": 90,
+    "minRecoverySeconds": 30,
+    "recoveryTimeoutSeconds": 180
+  },
+  "shared": {
+    "minOperationSamples": 8,
+    "minErrorRate": 0.1,
+    "minLatencyRatio": 3,
+    "minExcessLatencyMs": 500,
+    "minConsecutiveLagIncreases": 3,
+    "minLagGrowthRecords": 3,
+    "minZeroMemberSamples": 2
+  },
+  "diagnosis": {
+    "runbookTopK": 3,
+    "minIndependentTraces": 2,
+    "minCriticalPathShareOfExcess": 0.5
+  },
+  "replay": {
+    "concurrency": 1,
+    "warmupRequestsPerMethod": 20,
+    "timedPassesPerMethod": 10,
+    "requestTimeoutMs": 5000,
+    "percentile": 0.95,
+    "estimator": "nearest-rank"
+  }
+}

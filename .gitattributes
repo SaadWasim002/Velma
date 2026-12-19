@@ -1,0 +1,4 @@
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
+**/snapshot.json -text
+**/snapshot.sha256 text eol=lf

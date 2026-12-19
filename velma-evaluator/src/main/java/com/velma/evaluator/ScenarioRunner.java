@@ -16,6 +16,10 @@ public final class ScenarioRunner {
     record Run(UUID incidentId, String variant, int rate, Batch reference, Batch observation) {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[0].equals("export")) {
+            new SnapshotExporter().export(UUID.fromString(args[1]));
+            return;
+        }
         if (args.length != 4 || !Set.of("off", "50%", "100%").contains(args[2])) {
             throw new IllegalArgumentException("Expected DEMO_PATH FLAGD_OFREP_PORT off|50%|100% 12|24");
         }
@@ -60,6 +64,7 @@ public final class ScenarioRunner {
                 Thread.sleep(5000);
             }
             System.out.println("Recovery order succeeded");
+            new SnapshotExporter().export(id);
         } finally {
             Files.deleteIfExists(lock);
         }

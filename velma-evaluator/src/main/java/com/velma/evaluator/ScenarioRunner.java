@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.velma.evaluator.CheckoutTraffic.Batch;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -34,8 +35,10 @@ public final class ScenarioRunner {
         var people = JSON.readTree(demo.resolve("src/load-generator/people.json").toFile());
         CheckoutTraffic traffic = new CheckoutTraffic((ObjectNode) people.required(0));
         Path state = Files.createDirectories(Path.of("runner-state"));
-        Path lock = Files.createFile(state.resolve("checkout.lock"));
-        try {
+        try (var file = FileChannel.open(state.resolve("checkout.lock"), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE);
+             var lock = file.tryLock()) {
+            if (lock == null) throw new IOException("Another checkout capture is running");
             Batch reference;
             Batch observation;
             try (var flag = new PaymentFlag(demo.resolve("src/flagd/demo.flagd.json"), port)) {
@@ -60,8 +63,6 @@ public final class ScenarioRunner {
             verifyRecovery(traffic, protocol.required("minRecoverySeconds").asInt(),
                     protocol.required("recoveryTimeoutSeconds").asInt());
             new SnapshotExporter().export(id);
-        } finally {
-            Files.deleteIfExists(lock);
         }
     }
 

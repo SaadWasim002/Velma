@@ -14,7 +14,9 @@ final class PaymentFlag implements AutoCloseable {
     private final Path file;
     private final String endpoint;
     private final byte[] original;
+    private final Thread restoreOnExit = new Thread(this::restoreOnExit, "restore-payment-flag");
     private byte[] active;
+    private boolean closed;
 
     PaymentFlag(Path file, int port) throws Exception {
         this.file = file;
@@ -25,9 +27,11 @@ final class PaymentFlag implements AutoCloseable {
             throw new IOException("Start with paymentFailure off");
         }
         await("off");
+        Runtime.getRuntime().addShutdownHook(restoreOnExit);
     }
 
-    void enable(String variant) throws Exception {
+    synchronized void enable(String variant) throws Exception {
+        if (closed) throw new IllegalStateException("Flag session already closed");
         if (variant.equals("off")) return;
         var flags = JSON.readTree(original);
         ObjectNode flag = (ObjectNode) flags.at("/flags/paymentFailure");
@@ -62,9 +66,23 @@ final class PaymentFlag implements AutoCloseable {
         throw new IOException("flagd did not confirm paymentFailure " + variant);
     }
 
+    private synchronized void restore() throws IOException {
+        closed = true;
+        if (active != original) replace(original);
+    }
+
+    private void restoreOnExit() {
+        try {
+            restore();
+        } catch (IOException error) {
+            System.err.println("Check paymentFailure in " + file + ": " + error.getMessage());
+        }
+    }
+
     @Override
     public void close() throws Exception {
-        if (active != original) replace(original);
+        restore();
+        Runtime.getRuntime().removeShutdownHook(restoreOnExit);
         await("off");
     }
 }
